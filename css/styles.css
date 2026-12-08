@@ -389,6 +389,34 @@ svg { display: block; }
 
 /* ------------------------------------------------------------------ goal */
 .goal-rule { margin: 0 0 12px; }
+.check-row {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 12px; margin: 0 0 14px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 14px; cursor: pointer;
+}
+.check-row:hover { border-color: var(--line-strong); }
+.check-row-sm { background: var(--surface); padding: 8px 10px; margin-bottom: 12px; font-size: 13.5px; align-items: center; }
+.check-hint { display: block; font-size: 12px; color: var(--ink-3); margin-top: 1px; }
+.check {
+  appearance: none; -webkit-appearance: none;
+  flex: none; margin: 1px 0 0;
+  width: 20px; height: 20px;
+  border: 1.5px solid var(--line-strong); border-radius: 6px;
+  background: var(--surface);
+  display: grid; place-items: center;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.check-row-sm .check { margin: 0; }
+.check::after {
+  content: ""; width: 5px; height: 10px; margin-top: -2px;
+  border: solid var(--on-accent); border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0); transition: transform 0.15s var(--ease);
+}
+.check:checked { background: var(--accent); border-color: var(--accent); }
+.check:checked::after { transform: rotate(45deg) scale(1); }
 .rule-src { display: inline-block; color: var(--ink-3); font-style: italic; }
 .paths { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: stretch; margin-bottom: 16px; }
 .path { border: 1px solid var(--line); border-radius: 16px; padding: 12px; background: var(--surface-2); display: flex; flex-direction: column; gap: 8px; min-width: 0; }

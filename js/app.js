@@ -400,7 +400,17 @@
       ? `${esc(D.level)} moves up to ${esc(GOAL.nextLevel)} with <b>${GOAL.count} all-around scores of ${GOAL.score}+</b>, or <b>${alt.count === 1 ? "one" : alt.count} ${GOAL.score}+ with a ${alt.average}+ all-around average</b> across the season's meets.${alt.source ? ` <span class="rule-src">Source: ${esc(alt.source)}</span>` : ""}`
       : `${esc(D.level)} moves up to ${esc(GOAL.nextLevel)} after <b>${GOAL.count} all-around scores of ${GOAL.score} or higher</b> in a season.${season.goalNote ? ` <span class="rule-src">${esc(season.goalNote)}</span>` : ""}`;
 
+    const pre = st.meets.filter(isPreseason);
+    const preBox = pre.length
+      ? `<label class="check-row">
+          <input type="checkbox" class="check" data-preseason="${esc(state.season)}"${pre.every((m) => m.counts) ? " checked" : ""}>
+          <span><b>Pre-season ${pre.length === 1 ? "meet counts" : "meets count"}</b> toward moving up${pre.length === 1 ? ` <span class="muted">(${esc(pre[0].name)}${isNum(total(pre[0])) ? ` · ${f3(total(pre[0]))}` : ""})</span>` : ""}
+          <span class="check-hint">Leave unchecked unless the coach or handbook says it counts.</span></span>
+        </label>`
+      : "";
+
     const body = `<p class="muted small goal-rule">${rule}</p>
+      ${preBox}
       ${headline}
       ${paths}
       ${meter}
@@ -532,6 +542,10 @@
       <div class="meet-body">
         ${p.n || s !== "upcoming" ? `<div class="score-cells">${scoreCells}</div>` : ""}
         ${info.length ? `<dl class="meet-info">${info.join("")}</dl>` : ""}
+        <label class="check-row check-row-sm">
+          <input type="checkbox" class="check" data-counts="${esc(m.id)}"${m.counts ? " checked" : ""}>
+          <span>Counts toward the move-up goal${isPreseason(m) ? ` <span class="muted">(pre-season)</span>` : ""}</span>
+        </label>
         <div class="meet-actions">${actions.join("")}</div>
       </div>
     </details>`;
@@ -935,10 +949,7 @@
   });
   $("#entryMeet").addEventListener("change", (e) => { entryMeetId = e.target.value; fillEntry(); });
   $("#entryCounts").addEventListener("change", (e) => {
-    const prefs = state.meetPrefs[entryMeetId] || {};
-    const m = findMeet(entryMeetId);
-    if (e.target.checked === (m.countsTowardGoal !== false)) delete prefs.counts; else prefs.counts = e.target.checked;
-    if (Object.keys(prefs).length) state.meetPrefs[entryMeetId] = prefs; else delete state.meetPrefs[entryMeetId];
+    setCounts(entryMeetId, e.target.checked);
     if (save()) flashSaved();
     updateEntryLive();
     render();
@@ -954,6 +965,16 @@
     toast(m.seedScores ? "Cleared — use “Revert to original” to bring them back" : "Scores cleared");
   });
   entryDialog.addEventListener("close", render);
+
+  /** Choose whether a meet counts toward the move-up goal (saved in this browser). */
+  function setCounts(meetId, counts) {
+    const m = findMeet(meetId);
+    if (!m) return;
+    const prefs = state.meetPrefs[meetId] || {};
+    if (counts === (m.countsTowardGoal !== false)) delete prefs.counts; else prefs.counts = counts;
+    if (Object.keys(prefs).length) state.meetPrefs[meetId] = prefs; else delete state.meetPrefs[meetId];
+  }
+  const isPreseason = (m) => String(m.affiliation || "").toUpperCase() === "PRE-SEASON";
 
   /* ------------------------------------------------------------ add meet */
 
@@ -1126,6 +1147,15 @@
   });
 
   app.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.dataset.preseason || t.dataset.counts) {
+      if (t.dataset.counts) setCounts(t.dataset.counts, t.checked);
+      else meetsFor(t.dataset.preseason).filter(isPreseason).forEach((m) => setCounts(m.id, t.checked));
+      save();
+      render();
+      toast(t.checked ? "Now counted toward moving up" : "No longer counted toward moving up");
+      return;
+    }
     const c = e.target.dataset.control;
     if (!c) return;
     state[c] = e.target.value;
