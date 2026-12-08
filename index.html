@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Callan · Gymnastics Scores</title>
+  <meta name="description" content="Meet-by-meet scores, event averages and the Excel Bronze move-up goal.">
+  <meta name="theme-color" content="#f5f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121014" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Callan Scores">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">C</div>
+        <div class="brand-text">
+          <h1>Callan</h1>
+          <p><span class="level-pill">Excel Bronze</span> Score tracker</p>
+        </div>
+      </div>
+
+      <div class="view-wrap">
+        <button type="button" class="ghost-btn" id="viewBtn" aria-haspopup="true" aria-expanded="false" aria-controls="viewMenu">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" /><circle cx="7" cy="5" r="1.8"/><circle cx="13" cy="10" r="1.8"/><circle cx="9" cy="15" r="1.8"/></svg>
+          View
+        </button>
+        <div class="menu" id="viewMenu" hidden></div>
+      </div>
+    </div>
+
+    <div class="season-row">
+      <div class="season-toggle" id="seasonToggle" role="radiogroup" aria-label="Season"></div>
+    </div>
+  </header>
+
+  <main id="app" class="app" aria-live="polite"></main>
+
+  <button type="button" class="fab" id="enterBtn">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+    Enter scores
+  </button>
+
+  <!-- Score entry -->
+  <dialog id="entryDialog" class="sheet" aria-labelledby="entryTitle">
+    <form method="dialog" class="sheet-inner" id="entryForm" novalidate>
+      <header class="sheet-head">
+        <h2 id="entryTitle">Enter scores</h2>
+        <button class="icon-btn" value="close" aria-label="Close">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
+        </button>
+      </header>
+
+      <label class="field">
+        <span class="field-label">Meet</span>
+        <span class="select"><select id="entryMeet"></select></span>
+      </label>
+
+      <div class="entry-grid" id="entryGrid"></div>
+      <p class="entry-tip">Tip: typing <b>8725</b> becomes 8.725 and <b>95</b> becomes 9.5. Scores save as you type.</p>
+
+      <div class="entry-live" id="entryLive" aria-live="polite"></div>
+
+      <label class="switch-row">
+        <span>Counts toward the move-up goal</span>
+        <input type="checkbox" class="switch" id="entryCounts">
+      </label>
+
+      <footer class="sheet-foot">
+        <button type="button" class="text-btn danger" id="entryClear">Clear this meet</button>
+        <span class="save-state" id="saveState" aria-live="polite"></span>
+        <button class="primary-btn" value="done">Done</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Add a meet -->
+  <dialog id="meetDialog" class="sheet" aria-labelledby="meetTitle">
+    <form method="dialog" class="sheet-inner" id="meetForm">
+      <header class="sheet-head">
+        <h2 id="meetTitle">Add a meet</h2>
+        <button class="icon-btn" value="close" formnovalidate aria-label="Close">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
+        </button>
+      </header>
+      <div class="form-grid">
+        <label class="field">
+          <span class="field-label">Season</span>
+          <span class="select"><select name="seasonId" id="meetSeason"></select></span>
+        </label>
+        <label class="field">
+          <span class="field-label">Meet name</span>
+          <input class="input" name="name" required placeholder="e.g. Winter Invitational">
+        </label>
+        <label class="field">
+          <span class="field-label">Gym / location</span>
+          <input class="input" name="location" placeholder="e.g. ASI Plano West">
+        </label>
+        <div class="field-pair">
+          <label class="field">
+            <span class="field-label">Start date</span>
+            <input class="input" type="date" name="start">
+          </label>
+          <label class="field">
+            <span class="field-label">End date</span>
+            <input class="input" type="date" name="end">
+          </label>
+        </div>
+        <label class="field">
+          <span class="field-label">Address <em>optional</em></span>
+          <input class="input" name="address" placeholder="Street, City, TX ZIP">
+        </label>
+        <label class="field">
+          <span class="field-label">Affiliation <em>optional</em></span>
+          <input class="input" name="affiliation" placeholder="TAAF, TGGA…">
+        </label>
+      </div>
+      <footer class="sheet-foot">
+        <span></span>
+        <button class="primary-btn" value="save">Add meet &amp; enter scores</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <input type="file" id="importFile" accept="application/json,.json" hidden>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
