@@ -44,7 +44,8 @@ window.GYM_DATA = {
         {
           id: "2526-woodlands",
           name: "Woodlands",
-          location: "The Woodlands",
+          location: "ASI The Woodlands",
+          address: "4000 FM 1488 Conroe, TX 77384",
           scores: { beam: 9.175, floor: 7.8, vault: 7.4, bars: 8.85 }
         },
         {
