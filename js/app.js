@@ -16,6 +16,10 @@
     { id: "sheet", label: "Scoresheet" }
   ];
   const LATEST = D.seasons[D.seasons.length - 1].id;
+  const TEAM = D.team || null;
+  const HOME = new Set(((TEAM && TEAM.homeLocations) || []).map((s) => s.trim().toLowerCase()));
+  const isHome = (m) => !!m.location && HOME.has(m.location.trim().toLowerCase());
+  const HOME_BADGE = `<span class="home-badge" title="Meet at her own gym"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 7.5 8 3l5.5 4.5M4 6.5V13h8V6.5"/></svg>Home gym</span>`;
 
   /* ---------------------------------------------------------------- state */
 
@@ -332,7 +336,7 @@
       next = `<div class="next-meet">
         <div class="next-when"><span class="next-count">${esc(when)}</span><span class="muted small">Next meet</span></div>
         <div class="next-info">
-          <div class="next-name">${esc(nm.name)}</div>
+          <div class="next-name">${esc(nm.name)}${isHome(nm) ? HOME_BADGE : ""}</div>
           <div class="muted small">${esc(fmtRange(nm))} · ${esc(nm.location || "")}${nm.affiliation ? ` · ${esc(nm.affiliation)}` : ""}</div>
           ${nm.address ? `<a class="link small" href="${mapsLink(nm.address)}" target="_blank" rel="noopener">${esc(nm.address)} ↗</a>` : ""}
         </div>
@@ -400,17 +404,21 @@
     const tools = selectHTML("meetFilter", state.meetFilter, [
       { value: "all", label: "All meets" },
       { value: "scored", label: "Scored" },
-      { value: "upcoming", label: "Upcoming" }
+      { value: "upcoming", label: "Upcoming" },
+      { value: "home", label: "Home gym" },
+      { value: "away", label: "Away" }
     ], "Filter meets");
     const list = st.meets.filter((m) => {
       const s = status(m);
       if (state.meetFilter === "scored") return s === "complete" || s === "partial" || (s === "live" && partial(m).n > 0);
       if (state.meetFilter === "upcoming") return s === "upcoming" || s === "live";
+      if (state.meetFilter === "home") return isHome(m);
+      if (state.meetFilter === "away") return !isHome(m);
       return true;
     });
 
     const rows = list.map((m) => meetRow(m, st)).join("") ||
-      `<p class="muted empty">No ${state.meetFilter === "upcoming" ? "upcoming" : state.meetFilter === "scored" ? "scored" : ""} meets in ${esc(season.label)}.</p>`;
+      `<p class="muted empty">No ${{ upcoming: "upcoming ", scored: "scored ", home: "home-gym ", away: "away " }[state.meetFilter] || ""}meets in ${esc(season.label)}.</p>`;
 
     const body = `<div class="meet-list">${rows}</div>
       <button type="button" class="add-btn" data-action="add-meet">
@@ -454,6 +462,7 @@
     if (m.location) info.push(`<div><dt>Location</dt><dd>${esc(m.location)}</dd></div>`);
     if (m.address) info.push(`<div><dt>Address</dt><dd><a class="link" href="${mapsLink(m.address)}" target="_blank" rel="noopener">${esc(m.address)} ↗</a></dd></div>`);
     if (m.affiliation) info.push(`<div><dt>Affiliation</dt><dd>${esc(m.affiliation)}</dd></div>`);
+    if (isHome(m)) info.push(`<div><dt>Host</dt><dd>Her gym — ${TEAM.url ? `<a class="link" href="${esc(TEAM.url)}" target="_blank" rel="noopener">${esc(TEAM.name)} ↗</a>` : esc(TEAM.name)}</dd></div>`);
     if (!m.counts) info.push(`<div><dt>Move-up goal</dt><dd>Not counted</dd></div>`);
 
     const actions = [`<button type="button" class="primary-btn btn-sm" data-action="enter" data-meet="${esc(m.id)}">${p.n ? "Edit scores" : "Enter scores"}</button>`];
@@ -463,7 +472,7 @@
     return `<details class="meet meet-${s}" data-meet="${esc(m.id)}">
       <summary>
         ${dateBlock}
-        <span class="meet-main"><span class="meet-name">${esc(m.name)}</span><span class="meet-sub">${esc([m.start ? fmtRange(m) : "", m.location].filter(Boolean).join(" · "))}</span></span>
+        <span class="meet-main"><span class="meet-name">${esc(m.name)}</span><span class="meet-sub">${isHome(m) ? HOME_BADGE : ""}<span class="meet-sub-text">${esc([m.start ? fmtRange(m) : "", m.location].filter(Boolean).join(" · "))}</span></span></span>
         ${right}
         <svg class="chev" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg>
       </summary>
@@ -1094,6 +1103,12 @@
 
   // Keep other open tabs in sync.
   window.addEventListener("storage", (e) => { if (e.key === STORE_KEY) { state = load(); render(); } });
+
+  if (TEAM) {
+    const tl = $("#teamLink");
+    tl.textContent = TEAM.name;
+    if (TEAM.url) tl.href = TEAM.url; else tl.removeAttribute("href");
+  }
 
   render();
 

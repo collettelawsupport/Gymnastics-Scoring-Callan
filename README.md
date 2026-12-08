@@ -1,6 +1,6 @@
 # Callan · Gymnastics Scores
 
-A small web app for tracking Callan's Excel Bronze meet scores. You can enter scores as they post, compare event averages between seasons, and follow the move-up goal.
+A small web app for tracking Callan's Excel Bronze meet scores. She competes for **ASI Gymnastics The Woodlands**. You can enter scores as they post, compare event averages between seasons, and follow the move-up goal.
 
 **Move-up goal:** Excel Bronze moves up to Excel Silver or Level 2 after **two all-around scores of 36 or higher** in one season.
 
@@ -11,7 +11,7 @@ A small web app for tracking Callan's Excel Bronze meet scores. You can enter sc
 - **Event averages.** Beam, Floor, Vault, Bars and All-around, each with its best score.
 - **Last year vs this year.** A chart of the average for each event in both seasons.
 - **Score trend.** Every scored meet across both seasons, with the 36 line marked. Use the dropdown to show All-around, All events, or one event.
-- **Meets & schedule.** The 2026–27 schedule with dates, gym, address (opens in Maps) and affiliation. Tap a meet to see its scores. The dropdown filters by All, Scored or Upcoming.
+- **Meets & schedule.** The 2026–27 schedule with dates, gym, address (opens in Maps) and affiliation. Meets at her own gym are marked **Home gym**. Tap a meet to see its scores. The dropdown filters by All, Scored, Upcoming, Home gym or Away.
 - **Scoresheet.** The same layout as the original spreadsheet, plus Average, Best and Sum rows.
 - **View menu.** Show or hide any section, collapse or expand everything, and export or import your data.
 

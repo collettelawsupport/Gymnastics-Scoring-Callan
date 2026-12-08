@@ -132,9 +132,11 @@ svg { display: block; }
   background: linear-gradient(140deg, #c4864f, #8c4f22 60%, #6e3a15);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 12px -4px rgba(140, 79, 34, 0.6);
 }
-.brand-text h1 { font-size: 20px; line-height: 1.1; }
-.brand-text p { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+.brand-text h1 { font-size: 20px; line-height: 1.1; display: flex; align-items: center; gap: 8px; }
+.brand-text { min-width: 0; }
+.brand-text p { margin: 2px 0 0; min-width: 0; font-size: 12.5px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
 .level-pill {
+  white-space: nowrap;
   font-size: 11px; font-weight: 650; letter-spacing: 0.02em;
   color: var(--accent-strong);
   background: var(--accent-soft);
@@ -550,7 +552,22 @@ svg { display: block; }
 .meet-complete .date-block, .meet-partial .date-block { background: var(--accent-soft); }
 .meet-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .meet-name { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.meet-sub { font-size: 12.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-badge {
+  flex: none;
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 650; letter-spacing: 0.01em;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  padding: 2px 8px 2px 6px;
+  border-radius: 999px;
+  vertical-align: 2px;
+}
+.home-badge svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.next-name .home-badge { margin-left: 8px; }
+.team-link { color: inherit; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.team-link:hover { color: var(--accent); }
+.meet-sub { font-size: 12.5px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 1px; }
+.meet-sub-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .meet-total { font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
 .hit-badge { font-size: 11px; font-weight: 700; color: var(--good); }
 .chip {

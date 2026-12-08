@@ -10,6 +10,14 @@ window.GYM_DATA = {
   athlete: "Callan",
   level: "Excel Bronze",
 
+  // Callan's gym. Meets held at any of `homeLocations` are marked "Home gym".
+  team: {
+    name: "ASI Gymnastics The Woodlands",
+    url: "https://asigymnastics.com/asi-gymnastics-the-woodlands/",
+    address: "4000 FM 1488 Conroe, TX 77384",
+    homeLocations: ["ASI The Woodlands"]
+  },
+
   // Order matches the scoresheet columns.
   events: [
     { key: "beam", label: "Beam" },
