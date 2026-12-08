@@ -72,6 +72,7 @@ window.GYM_DATA = {
           location: "ASI Plano West",
           address: "4051 Rosemeade Pkwy. Dallas, TX 75287",
           affiliation: "PRE-SEASON",
+          countsTowardGoal: false, // pre-season meets don't count toward moving up
           start: "2026-12-04",
           end: "2026-12-06",
           scores: { beam: 9, floor: 8.4, vault: 8.45, bars: 9 }

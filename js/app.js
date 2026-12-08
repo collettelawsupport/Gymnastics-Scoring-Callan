@@ -28,7 +28,7 @@
       season: LATEST,
       scores: {},        // meetId -> { beam, floor, vault, bars } (overrides data.js)
       extraMeets: [],    // meets added in the app
-      meetPrefs: {},     // meetId -> { counts: false }
+      meetPrefs: {},     // meetId -> { counts: true|false } (overrides data.js)
       show: Object.fromEntries(SECTIONS.map((s) => [s.id, true])),
       collapsed: {},
       deltas: true,
@@ -147,7 +147,7 @@
         seedScores: m.scores || null,
         scores: Object.assign({}, override || m.scores || {}),
         edited: !!override,
-        counts: prefs.counts !== false
+        counts: typeof prefs.counts === "boolean" ? prefs.counts : m.countsTowardGoal !== false
       });
     });
     // Undated meets keep their listed order and come first; dated meets sort by date.
@@ -322,7 +322,7 @@
       const avgMedal = `<div class="medal${gs.avgOk ? " is-hit" : ""}">
           <span class="medal-icon medal-icon-text" aria-hidden="true">${gs.avgOk ? "✓" : "AVG"}</span>
           <span class="medal-score">${gs.avg !== null ? f3(gs.avg) : `${alt.average}+`}</span>
-          <span class="medal-meet">${gs.avg === null ? "Season average" : gs.avgOk ? "Season avg ✓" : `Avg · needs ${alt.average}+`}</span>
+          <span class="medal-meet">${gs.avg === null ? "Season avg" : gs.avgOk ? "Season avg ✓" : `Avg · needs ${alt.average}+`}</span>
         </div>`;
       const pathCard = (n, met, title, inner) => `<div class="path${met ? " is-met" : ""}">
           <div class="path-head"><span class="path-tag">Option ${n}</span><span class="path-status">${met ? "✓ Met" : "Not yet"}</span></div>
@@ -348,19 +348,21 @@
       const gap = GOAL.score - best;
       meter = `<div class="meter" role="img" aria-label="All-around scores this season on a ${lo} to ${hi} scale; goal ${GOAL.score}">
           <div class="meter-track">
-            <div class="meter-fill" style="width:${pos(best)}%"></div>
+            ${gs.n ? `<div class="meter-fill" style="width:${pos(Math.max.apply(null, totals.filter((m) => m.counts).map(total)))}%"></div>` : ""}
             <div class="meter-goal" style="left:${pos(GOAL.score)}%"><span>${GOAL.score}</span></div>
             ${alt && alt.average > lo ? `<div class="meter-goal is-alt" style="left:${pos(alt.average)}%"><span>${alt.average} avg</span></div>` : ""}
-            ${totals.map((m) => `<span class="meter-dot${total(m) >= GOAL.score ? " is-hit" : ""}" style="left:${pos(total(m))}%" title="${esc(m.name)}: ${f3(total(m))}"></span>`).join("")}
+            ${totals.map((m) => `<span class="meter-dot${!m.counts ? " is-uncounted" : total(m) >= GOAL.score ? " is-hit" : ""}" style="left:${pos(total(m))}%" title="${esc(m.name)}: ${f3(total(m))}${m.counts ? "" : " (not counted toward moving up)"}"></span>`).join("")}
           </div>
           <div class="meter-scale"><span>${lo}</span><span>${hi}</span></div>
         </div>
+        ${totals.some((m) => !m.counts) ? `<p class="muted small meter-note"><span class="meter-key" aria-hidden="true"></span>Not counted toward moving up: ${totals.filter((m) => !m.counts).map((m) => esc(m.name)).join(", ")}</p>` : ""}
         <div class="goal-facts">
           <div><span class="fact-label">Best all-around</span><span class="fact-value">${f3(best)}</span></div>
           <div><span class="fact-label">${gap > 0 ? `To reach ${GOAL.score}` : `Over ${GOAL.score} by`}</span><span class="fact-value">${f3(Math.abs(gap))}</span>${gap > 0 ? `<span class="fact-sub">+${f3(gap / EVENTS.length)} per event</span>` : ""}</div>
-          <div><span class="fact-label">Season average</span><span class="fact-value">${f3(st.total.avg)}</span>${alt && gs.remaining && gs.n
-            ? `<span class="fact-sub">${gs.needNext <= 40 ? `${f3(gs.needNext)}+ next meet keeps a ${alt.average} avg` : `${alt.average} avg is out of reach next meet`}</span>`
-            : `<span class="fact-sub">${st.total.n} meet${st.total.n === 1 ? "" : "s"}</span>`}</div>
+          <div><span class="fact-label">Move-up average</span><span class="fact-value">${f3(gs.avg)}</span><span class="fact-sub">${
+            !gs.n ? (gs.remaining ? "Starts at the next counted meet" : "No counted meets")
+            : alt && gs.remaining ? (gs.needNext <= 40 ? `${f3(gs.needNext)}+ next meet keeps a ${alt.average} avg` : `${alt.average} avg is out of reach next meet`)
+            : `${gs.n} counted meet${gs.n === 1 ? "" : "s"}`}</span></div>
         </div>`;
     } else {
       meter = `<p class="muted">No all-around scores yet for ${esc(season.label)}.</p>`;
@@ -514,7 +516,7 @@
     if (m.address) info.push(`<div><dt>Address</dt><dd><a class="link" href="${mapsLink(m.address)}" target="_blank" rel="noopener">${esc(m.address)} ↗</a></dd></div>`);
     if (m.affiliation) info.push(`<div><dt>Affiliation</dt><dd>${esc(m.affiliation)}</dd></div>`);
     if (isHome(m)) info.push(`<div><dt>Host</dt><dd>Her gym — ${TEAM.url ? `<a class="link" href="${esc(TEAM.url)}" target="_blank" rel="noopener">${esc(TEAM.name)} ↗</a>` : esc(TEAM.name)}</dd></div>`);
-    if (!m.counts) info.push(`<div><dt>Move-up goal</dt><dd>Not counted</dd></div>`);
+    if (!m.counts) info.push(`<div><dt>Move-up goal</dt><dd>Not counted${m.affiliation === "PRE-SEASON" ? " (pre-season)" : ""}</dd></div>`);
 
     const actions = [`<button type="button" class="primary-btn btn-sm" data-action="enter" data-meet="${esc(m.id)}">${p.n ? "Edit scores" : "Enter scores"}</button>`];
     if (m.edited && m.seedScores) actions.push(`<button type="button" class="text-btn" data-action="revert" data-meet="${esc(m.id)}">Revert to original</button>`);
@@ -523,7 +525,7 @@
     return `<details class="meet meet-${s}" data-meet="${esc(m.id)}">
       <summary>
         ${dateBlock}
-        <span class="meet-main"><span class="meet-name">${esc(m.name)}</span><span class="meet-sub">${isHome(m) ? HOME_BADGE : ""}<span class="meet-sub-text">${esc([m.start ? fmtRange(m) : "", m.location].filter(Boolean).join(" · "))}</span></span></span>
+        <span class="meet-main"><span class="meet-name">${esc(m.name)}</span><span class="meet-sub">${isHome(m) ? HOME_BADGE : ""}${!m.counts ? `<span class="nc-badge" title="Doesn't count toward moving up">Not counted</span>` : ""}<span class="meet-sub-text">${esc([m.start ? fmtRange(m) : "", m.location].filter(Boolean).join(" · "))}</span></span></span>
         ${right}
         <svg class="chev" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg>
       </summary>
@@ -877,7 +879,7 @@
         : `Needs <b>${f3(need)}</b> across ${left.map((e) => e.label).join(" + ")} — <b>${f3(per)}</b> each — for ${GOAL.score}.`;
       const ex = m.counts ? goalStatus(m.seasonId, m.id) : null;
       let avgLine = "";
-      if (ex && ex.alt && ex.n) {
+      if (ex && ex.alt) {
         const more = round3(ex.needNext - p.sum);
         avgLine = more <= 0
           ? `<span class="live-sub muted">✓ Already enough to keep a ${ex.alt.average}+ season average.</span>`
@@ -934,7 +936,8 @@
   $("#entryMeet").addEventListener("change", (e) => { entryMeetId = e.target.value; fillEntry(); });
   $("#entryCounts").addEventListener("change", (e) => {
     const prefs = state.meetPrefs[entryMeetId] || {};
-    if (e.target.checked) delete prefs.counts; else prefs.counts = false;
+    const m = findMeet(entryMeetId);
+    if (e.target.checked === (m.countsTowardGoal !== false)) delete prefs.counts; else prefs.counts = e.target.checked;
     if (Object.keys(prefs).length) state.meetPrefs[entryMeetId] = prefs; else delete state.meetPrefs[entryMeetId];
     if (save()) flashSaved();
     updateEntryLive();
