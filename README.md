@@ -2,12 +2,16 @@
 
 A small web app for tracking Callan's Excel Bronze meet scores. She competes for **ASI Gymnastics The Woodlands**. You can enter scores as they post, compare event averages between seasons, and follow the move-up goal.
 
-**Move-up goal:** Excel Bronze moves up to Excel Silver or Level 2 after **two all-around scores of 36 or higher** in one season.
+**Move-up goal (2026–27, per the team handbook):** Excel Bronze moves up to Excel Silver or Level 2 with either
+1. **two all-around scores of 36 or higher** in the season, or
+2. **one 36+ and an all-around average of 35+** across the season's meets.
+
+For 2025–26 the app uses the rule we were told then: two scores of 36+. Each season's rule is set in `js/data.js` (`goal`, and `altGoal` for the 35-average option).
 
 ## What it does
 
 - **Season switch.** Flip between *Last year (2025–26)* and *This year (2026–27)*. Every section updates, and each average shows how it compares with the other season.
-- **Move-up goal.** Shows how many 36+ scores she has so far, her best all-around, how far she is from 36 (overall and per event), her strongest event and the event with the most room to grow, plus a countdown to the next meet.
+- **Move-up goal.** Shows both ways to move up side by side and marks each one met or not yet. It also shows her best all-around, how far she is from 36 (overall and per event), her season average with the score she needs at the next meet to keep a 35 average, her strongest event and the one with the most room to grow, plus a countdown to the next meet. The average uses only meets switched on under **Counts toward the move-up goal**.
 - **Event averages.** Beam, Floor, Vault, Bars and All-around, each with its best score.
 - **Last year vs this year.** A chart of the average for each event in both seasons.
 - **Score trend.** Every scored meet across both seasons, with the 36 line marked. Use the dropdown to show All-around, All events, or one event.
@@ -20,7 +24,7 @@ A small web app for tracking Callan's Excel Bronze meet scores. She competes for
 Tap **Enter scores**. The app picks today's meet, or the next one if there's no meet today. Type each score as it shows on the screen:
 
 - `9.25`, `925` → 9.250, and `8725` → 8.725. Scores save as you type.
-- After each score, the app shows the running total and what she still needs on the remaining events to reach 36.
+- After each score, the app shows the running total, what she still needs on the remaining events to reach 36, and what she needs to keep a 35 season average.
 - Each meet has a **Counts toward the move-up goal** switch, in case a meet (for example, pre-season) doesn't count.
 - Use **Add a meet** for meets that aren't on the schedule.
 

@@ -201,6 +201,25 @@
     return { meets, ev, total: summarize(totals), hits };
   }
 
+  /** Move-up status for a season: base rule (2× 36+) and the optional
+   *  handbook rule (1× 36+ with a 35+ all-around average). Only meets that
+   *  "count toward the move-up goal" and have a full all-around score are used. */
+  function goalStatus(seasonId, excludeId) {
+    const alt = seasonById(seasonId).altGoal || null;
+    const all = meetsFor(seasonId);
+    const counted = all.filter((m) => m.id !== excludeId && m.counts && total(m) !== null);
+    const sum = counted.reduce((a, m) => a + total(m), 0);
+    const n = counted.length;
+    const avg = n ? round3(sum / n) : null;
+    const hits = counted.filter((m) => total(m) >= GOAL.score);
+    const avgOk = !!alt && avg !== null && avg >= alt.average;
+    const pathA = hits.length >= GOAL.count;
+    const pathB = !!alt && hits.length >= alt.count && avgOk;
+    const remaining = all.some((m) => m.id !== excludeId && m.counts && (status(m) === "upcoming" || status(m) === "live"));
+    const needNext = alt ? round3(alt.average * (n + 1) - sum) : null; // all-around needed next meet for a 35 average
+    return { alt, hits, n, sum, avg, avgOk, pathA, pathB, reached: pathA || pathB, remaining, needNext };
+  }
+
   function status(m) {
     const p = partial(m);
     const t = todayISO();
@@ -285,17 +304,39 @@
   function renderGoal() {
     const season = seasonById(state.season);
     const st = stats(state.season);
-    const hits = st.hits;
-    const reached = hits.length >= GOAL.count;
+    const gs = goalStatus(state.season);
+    const alt = gs.alt;
+    const hits = gs.hits;
     const totals = st.meets.filter((m) => total(m) !== null);
 
-    const medals = Array.from({ length: GOAL.count }, (_, i) => {
+    const hitMedals = (count) => Array.from({ length: count }, (_, i) => {
       const h = hits[i];
       return h
         ? `<div class="medal is-hit"><span class="medal-icon" aria-hidden="true">✓</span><span class="medal-score">${f3(total(h))}</span><span class="medal-meet">${esc(h.name)}</span></div>`
-        : `<div class="medal"><span class="medal-icon" aria-hidden="true">${i + 1}</span><span class="medal-score">${GOAL.score}+</span><span class="medal-meet">Still to earn</span></div>`;
+        : `<div class="medal"><span class="medal-icon" aria-hidden="true">${count > 1 ? i + 1 : "1"}</span><span class="medal-score">${GOAL.score}+</span><span class="medal-meet">Still to earn</span></div>`;
     }).join("");
     const extraHits = hits.length > GOAL.count ? `<p class="muted small">${hits.length} scores of ${GOAL.score}+ this season.</p>` : "";
+
+    let paths;
+    if (alt) {
+      const avgMedal = `<div class="medal${gs.avgOk ? " is-hit" : ""}">
+          <span class="medal-icon medal-icon-text" aria-hidden="true">${gs.avgOk ? "✓" : "AVG"}</span>
+          <span class="medal-score">${gs.avg !== null ? f3(gs.avg) : `${alt.average}+`}</span>
+          <span class="medal-meet">${gs.avg === null ? "Season average" : gs.avgOk ? "Season avg ✓" : `Avg · needs ${alt.average}+`}</span>
+        </div>`;
+      const pathCard = (n, met, title, inner) => `<div class="path${met ? " is-met" : ""}">
+          <div class="path-head"><span class="path-tag">Option ${n}</span><span class="path-status">${met ? "✓ Met" : "Not yet"}</span></div>
+          <div class="path-title">${title}</div>
+          <div class="medals">${inner}</div>
+        </div>`;
+      paths = `<div class="paths">
+          ${pathCard(1, gs.pathA, `Two scores of ${GOAL.score}+`, hitMedals(GOAL.count))}
+          <div class="path-or" aria-hidden="true"><span>or</span></div>
+          ${pathCard(2, gs.pathB, `${alt.count === 1 ? "One" : alt.count} ${GOAL.score}+ and a ${alt.average}+ average`, hitMedals(alt.count) + avgMedal)}
+        </div>${extraHits}`;
+    } else {
+      paths = `<div class="medals">${hitMedals(GOAL.count)}</div>${extraHits}`;
+    }
 
     let meter = "";
     if (totals.length) {
@@ -309,14 +350,17 @@
           <div class="meter-track">
             <div class="meter-fill" style="width:${pos(best)}%"></div>
             <div class="meter-goal" style="left:${pos(GOAL.score)}%"><span>${GOAL.score}</span></div>
+            ${alt && alt.average > lo ? `<div class="meter-goal is-alt" style="left:${pos(alt.average)}%"><span>${alt.average} avg</span></div>` : ""}
             ${totals.map((m) => `<span class="meter-dot${total(m) >= GOAL.score ? " is-hit" : ""}" style="left:${pos(total(m))}%" title="${esc(m.name)}: ${f3(total(m))}"></span>`).join("")}
           </div>
           <div class="meter-scale"><span>${lo}</span><span>${hi}</span></div>
         </div>
         <div class="goal-facts">
           <div><span class="fact-label">Best all-around</span><span class="fact-value">${f3(best)}</span></div>
-          <div><span class="fact-label">${gap > 0 ? `To reach ${GOAL.score}` : "Over the goal by"}</span><span class="fact-value">${f3(Math.abs(gap))}</span></div>
-          <div><span class="fact-label">Needed per event</span><span class="fact-value">${gap > 0 ? "+" + f3(gap / EVENTS.length) : "—"}</span></div>
+          <div><span class="fact-label">${gap > 0 ? `To reach ${GOAL.score}` : `Over ${GOAL.score} by`}</span><span class="fact-value">${f3(Math.abs(gap))}</span>${gap > 0 ? `<span class="fact-sub">+${f3(gap / EVENTS.length)} per event</span>` : ""}</div>
+          <div><span class="fact-label">Season average</span><span class="fact-value">${f3(st.total.avg)}</span>${alt && gs.remaining && gs.n
+            ? `<span class="fact-sub">${gs.needNext <= 40 ? `${f3(gs.needNext)}+ next meet keeps a ${alt.average} avg` : `${alt.average} avg is out of reach next meet`}</span>`
+            : `<span class="fact-sub">${st.total.n} meet${st.total.n === 1 ? "" : "s"}</span>`}</div>
         </div>`;
     } else {
       meter = `<p class="muted">No all-around scores yet for ${esc(season.label)}.</p>`;
@@ -343,13 +387,20 @@
       </div>`;
     }
 
-    const headline = reached
-      ? `<p class="goal-headline is-reached">Goal reached — ready for ${esc(GOAL.nextLevel)}!</p>`
-      : `<p class="goal-headline"><b>${hits.length} of ${GOAL.count}</b> scores of ${GOAL.score}+ ${state.season === LATEST ? "so far" : "in " + esc(season.label)}</p>`;
+    const when = state.season === LATEST ? "so far" : "in " + esc(season.label);
+    let headline;
+    if (gs.pathA || (gs.pathB && !gs.remaining)) headline = `<p class="goal-headline is-reached">Goal reached — ready for ${esc(GOAL.nextLevel)}!</p>`;
+    else if (gs.pathB) headline = `<p class="goal-headline is-reached">Qualifies right now — keep her average at ${alt.average}+ through the season.</p>`;
+    else if (alt) headline = `<p class="goal-headline"><b>${hits.length} of ${GOAL.count}</b> scores of ${GOAL.score}+ ${when}${gs.avg !== null ? ` · average <b>${f3(gs.avg)}</b>` : ""}</p>`;
+    else headline = `<p class="goal-headline"><b>${hits.length} of ${GOAL.count}</b> scores of ${GOAL.score}+ ${when}</p>`;
 
-    const body = `<p class="muted small goal-rule">${esc(D.level)} moves up to ${esc(GOAL.nextLevel)} after <b>${GOAL.count} all-around scores of ${GOAL.score} or higher</b> in a season.</p>
+    const rule = alt
+      ? `${esc(D.level)} moves up to ${esc(GOAL.nextLevel)} with <b>${GOAL.count} all-around scores of ${GOAL.score}+</b>, or <b>${alt.count === 1 ? "one" : alt.count} ${GOAL.score}+ with a ${alt.average}+ all-around average</b> across the season's meets.${alt.source ? ` <span class="rule-src">Source: ${esc(alt.source)}</span>` : ""}`
+      : `${esc(D.level)} moves up to ${esc(GOAL.nextLevel)} after <b>${GOAL.count} all-around scores of ${GOAL.score} or higher</b> in a season.${season.goalNote ? ` <span class="rule-src">${esc(season.goalNote)}</span>` : ""}`;
+
+    const body = `<p class="muted small goal-rule">${rule}</p>
       ${headline}
-      <div class="medals">${medals}</div>${extraHits}
+      ${paths}
       ${meter}
       ${insight}
       ${next}`;
@@ -686,6 +737,11 @@
     if (metric === "total") {
       svg += `<line class="goal-line" x1="${ml}" x2="${W - mr}" y1="${y(GOAL.score)}" y2="${y(GOAL.score)}"/>`;
       svg += `<text class="goal-label" x="${ml + 6}" y="${y(GOAL.score) - 6}">${GOAL.score} · move-up</text>`;
+      const altAvg = (D.seasons.find((s) => s.altGoal) || {}).altGoal;
+      if (altAvg && altAvg.average > lo) {
+        svg += `<line class="goal-line goal-line-alt" x1="${ml}" x2="${W - mr}" y1="${y(altAvg.average)}" y2="${y(altAvg.average)}"/>`;
+        svg += `<text class="goal-label goal-label-alt" x="${ml + 6}" y="${y(altAvg.average) + 15}">${altAvg.average} · average rule</text>`;
+      }
     }
     // lines (break between seasons)
     const ends = [];
@@ -797,13 +853,18 @@
     const live = $("#entryLive");
     if (t !== null) {
       const hit = t >= GOAL.score;
-      const seasonHits = stats(m.seasonId).hits.length;
+      const gs = goalStatus(m.seasonId);
       const avgT = ref.st.total.avg;
+      let msg;
+      if (!m.counts) msg = hit ? `<b>✓ ${GOAL.score}+</b> (this meet isn't counted toward the goal).` : `<b>${f3(GOAL.score - t)}</b> short of ${GOAL.score}.`;
+      else if (hit && gs.pathA) msg = `<b>✓ Move-up score!</b> That's ${gs.hits.length} of ${GOAL.count} — she's met the move-up rule.`;
+      else if (hit && gs.pathB) msg = `<b>✓ Move-up score!</b> With a ${f3(gs.avg)} average, that meets the handbook rule${gs.remaining ? ` — keep the average at ${gs.alt.average}+` : ""}.`;
+      else if (hit) msg = `<b>✓ Move-up score!</b> ${gs.hits.length} of ${GOAL.count} this season${gs.alt ? ` — or one more ${gs.alt.average}+ average (now ${f3(gs.avg)})` : ""}.`;
+      else msg = `<b>${f3(GOAL.score - t)}</b> short of ${GOAL.score}.`;
+      const avgLine = m.counts && gs.alt && gs.avg !== null ? `<span class="live-sub muted">Season average now <b>${f3(gs.avg)}</b>${gs.avgOk ? " ✓" : ` (${gs.alt.average} needed)`}</span>` : "";
       live.innerHTML = `<div class="live-total${hit ? " is-hit" : ""}"><span class="lt-label">All-around</span><span class="lt-value">${f3(t)}</span></div>
-        <div class="live-msg">${hit
-          ? (m.counts ? `<b>✓ Move-up score!</b> That's ${seasonHits} of ${GOAL.count} this season.` : `<b>✓ ${GOAL.score}+</b> (this meet isn't counted toward the goal).`)
-          : `<b>${f3(GOAL.score - t)}</b> short of ${GOAL.score}.`}
-          ${isNum(avgT) ? `<span class="live-sub">${deltaHTML(t - avgT, "vs " + ref.label)}</span>` : ""}</div>`;
+        <div class="live-msg">${msg}
+          ${isNum(avgT) ? `<span class="live-sub">${deltaHTML(t - avgT, "vs " + ref.label)}</span>` : ""}${avgLine}</div>`;
     } else if (p.n > 0) {
       const left = EVENTS.filter((e) => evScore(m, e.key) === null);
       const need = round3(GOAL.score - p.sum);
@@ -814,7 +875,17 @@
       else msg = left.length === 1
         ? `Needs <b>${f3(need)}</b> on ${left[0].label} for ${GOAL.score}.`
         : `Needs <b>${f3(need)}</b> across ${left.map((e) => e.label).join(" + ")} — <b>${f3(per)}</b> each — for ${GOAL.score}.`;
-      live.innerHTML = `<div class="live-total"><span class="lt-label">After ${p.n} of ${EVENTS.length}</span><span class="lt-value">${f3(p.sum)}</span></div><div class="live-msg">${msg}</div>`;
+      const ex = m.counts ? goalStatus(m.seasonId, m.id) : null;
+      let avgLine = "";
+      if (ex && ex.alt && ex.n) {
+        const more = round3(ex.needNext - p.sum);
+        avgLine = more <= 0
+          ? `<span class="live-sub muted">✓ Already enough to keep a ${ex.alt.average}+ season average.</span>`
+          : more / left.length <= 10
+            ? `<span class="live-sub muted">For a ${ex.alt.average} season average: <b>${f3(more)}</b> more here (${f3(ex.needNext)} all-around).</span>`
+            : "";
+      }
+      live.innerHTML = `<div class="live-total"><span class="lt-label">After ${p.n} of ${EVENTS.length}</span><span class="lt-value">${f3(p.sum)}</span></div><div class="live-msg">${msg}${avgLine}</div>`;
     } else {
       live.innerHTML = `<div class="live-msg muted">Type each score as it posts. The running total and what she needs for ${GOAL.score} update as you go.</div>`;
     }

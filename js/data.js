@@ -26,7 +26,8 @@ window.GYM_DATA = {
     { key: "bars", label: "Bars" }
   ],
 
-  // Excel Bronze → move up after two all-around scores of 36 or higher in a season.
+  // Base rule: two all-around scores of 36 or higher in a season.
+  // A season can add an alternative path with `altGoal` (see 2026–27 below).
   goal: { score: 36, count: 2, nextLevel: "Excel Silver or Level 2" },
 
   seasons: [
@@ -34,6 +35,7 @@ window.GYM_DATA = {
       id: "2025-26",
       label: "2025–26",
       short: "Last year",
+      goalNote: "The rule we were told for 2025–26.",
       meets: [
         {
           id: "2526-brenham",
@@ -60,6 +62,9 @@ window.GYM_DATA = {
       id: "2026-27",
       label: "2026–27",
       short: "This year",
+      // Team handbook: a 35+ all-around average across the season's meets
+      // means only one 36+ score is needed.
+      altGoal: { count: 1, average: 35, source: "Team handbook" },
       meets: [
         {
           id: "2627-preseason-plano",
